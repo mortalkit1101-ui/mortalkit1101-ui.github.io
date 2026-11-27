@@ -34,7 +34,7 @@ const now = new Intl.DateTimeFormat('sv-SE', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
 }).format(new Date());
 const frontMatter = yaml.dump({
-  title: title.trim(), date: now, tags: [],
+  title: title.trim(), date: now, tags: [title.trim()],
   categories: normalizeCategoryNames([category.trim()]),
   toc_number: false, mathjax: true, published: true,
 }, { lineWidth: -1 });

@@ -67,6 +67,7 @@ include:
   - .nojekyll
 
 published_posts:
+  - blog/FreeRTOS/02 内核的文件结构和配置文件.md
   - blog/FreeRTOS/01 freertos总图.md
   - blog/嵌入式/05 SPI.md
   - blog/嵌入式/04 I2C.md
@@ -100,6 +101,7 @@ deploy:
 
 # Fixed article URLs are kept here so Obsidian only shows writing properties.
 blog_permalinks:
+  blog/FreeRTOS/02 内核的文件结构和配置文件.md: 2026/11/27/blog/FreeRTOS/02 内核的文件结构和配置文件/
   blog/FreeRTOS/01 freertos总图.md: 2026/11/27/blog/FreeRTOS/01 freertos总图/
   blog/嵌入式/02 EXTI外部中断.md: 2026/10/13/blog/嵌入式/02 EXTI外部中断/
   blog/嵌入式/03 TIM定时中断.md: 2026/10/14/blog/嵌入式/03 TIM定时中断/

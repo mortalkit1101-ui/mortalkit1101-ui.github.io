@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>02 内核的文件结构和配置文件 | Mortal</title><meta name="author" content="Mortal,mortalkit1101@gmail.com"><meta name="copyright" content="Mortal"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="FreeRTOS 内核主要由通用源文件、头文件、与平台相关的移植层，以及应用提供的 FreeRTOSConfig.h 组成。配置部分以常见 STM32 Cortex-M3&#x2F;M4 非 MPU 移植为例。  1. .c 文件这些文件提供内核功能的具体实现，按工程使用的功能及依赖加入编译。    文件名 必选 作用 关联的内核对象或功能    tasks.c ✅ 实现任务管理与调度，必须加入工">
+<meta property="og:type" content="article">
+<meta property="og:title" content="02 内核的文件结构和配置文件">
+<meta property="og:url" content="https://041101.xyz/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/index.html">
+<meta property="og:site_name" content="Mortal">
+<meta property="og:description" content="FreeRTOS 内核主要由通用源文件、头文件、与平台相关的移植层，以及应用提供的 FreeRTOSConfig.h 组成。配置部分以常见 STM32 Cortex-M3&#x2F;M4 非 MPU 移植为例。  1. .c 文件这些文件提供内核功能的具体实现，按工程使用的功能及依赖加入编译。    文件名 必选 作用 关联的内核对象或功能    tasks.c ✅ 实现任务管理与调度，必须加入工">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://041101.xyz/img/avatar.JPG">
+<meta property="article:published_time" content="2026-11-27T03:37:59.000Z">
+<meta property="article:modified_time" content="2026-11-27T04:22:50.849Z">
+<meta property="article:author" content="Mortal">
+<meta property="article:tag" content="内核的文件结构和配置文件">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://041101.xyz/img/avatar.JPG"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "02 内核的文件结构和配置文件",
+  "url": "https://041101.xyz/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/",
+  "image": "https://041101.xyz/img/avatar.JPG",
+  "datePublished": "2026-11-27T03:37:59.000Z",
+  "dateModified": "2026-11-27T04:22:50.849Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Mortal",
+      "url": "https://041101.xyz"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://041101.xyz/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.2.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":true,"top_n_per_article":1,"unescape":false,"pagination":{"enable":true,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '02 内核的文件结构和配置文件',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/empty-home.css"><link rel="stylesheet" href="/css/buck-formulas.css"><meta name="generator" content="Hexo 8.1.2"><style id="freertos-file-table-layout">
+#article-container .table-wrap:has(table th:nth-child(4)) {
+  overflow-x: auto;
+}
+#article-container .table-wrap table:has(th:nth-child(4)) {
+  min-width: 700px;
+}
+</style></head><body><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.JPG" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">20</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">23</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">5</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> About</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/home-bg.png);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Mortal</span></a><a class="nav-page-title" href="/"><span class="site-name">02 内核的文件结构和配置文件</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> Home</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> Archives</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> Tags</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> Categories</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> About</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">02 内核的文件结构和配置文件</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-11-27T03:37:59.000Z" title="发表于 2026-11-27 11:37:59">2026-11-27</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-11-27T04:22:50.849Z" title="更新于 2026-11-27 12:22:50">2026-11-27</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/FreeRTOS/">FreeRTOS</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>FreeRTOS 内核主要由通用源文件、头文件、与平台相关的移植层，以及应用提供的 <code>FreeRTOSConfig.h</code> 组成。配置部分以常见 STM32 Cortex-M3&#x2F;M4 非 MPU 移植为例。</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/01-kernel-file-map.png" alt="FreeRTOS 内核目录与文件关系示意图"></p>
+<h2 id="1-c-文件"><a href="#1-c-文件" class="headerlink" title="1. .c 文件"></a>1. .c 文件</h2><p>这些文件提供内核功能的具体实现，按工程使用的功能及依赖加入编译。</p>
+<table>
+<thead>
+<tr>
+<th>文件名</th>
+<th align="center">必选</th>
+<th>作用</th>
+<th>关联的内核对象或功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tasks.c</code></td>
+<td align="center">✅</td>
+<td>实现任务管理与调度，必须加入工程。</td>
+<td>任务、任务通知、调度器</td>
+</tr>
+<tr>
+<td><code>list.c</code></td>
+<td align="center">✅</td>
+<td>实现内核内部使用的链表，是调度等功能的基础，必须加入工程。</td>
+<td>内核链表</td>
+</tr>
+<tr>
+<td><code>queue.c</code></td>
+<td align="center">按功能及依赖</td>
+<td>实现队列、信号量和互斥锁。常规工程通常加入；使用软件定时器时，其命令队列也依赖此文件。</td>
+<td>队列、二进制信号量、计数信号量、互斥锁、递归互斥锁</td>
+</tr>
+<tr>
+<td><code>timers.c</code></td>
+<td align="center">按需</td>
+<td>启用软件定时器时加入。</td>
+<td>软件定时器、定时器服务任务</td>
+</tr>
+<tr>
+<td><code>event_groups.c</code></td>
+<td align="center">按需</td>
+<td>使用事件组时加入。</td>
+<td>事件组</td>
+</tr>
+<tr>
+<td><code>croutine.c</code></td>
+<td align="center">按需</td>
+<td>实现早期面向资源受限系统的协程；新项目一般优先使用任务。</td>
+<td>协程</td>
+</tr>
+<tr>
+<td><code>stream_buffer.c</code></td>
+<td align="center">按需</td>
+<td>使用流缓冲区或消息缓冲区时加入，本文暂不展开。</td>
+<td>流缓冲区、消息缓冲区</td>
+</tr>
+</tbody></table>
+<h2 id="2-h-文件"><a href="#2-h-文件" class="headerlink" title="2. .h 文件"></a>2. .h 文件</h2><p>头文件提供类型、宏和函数声明，在使用对应功能的源文件中引用；<code>FreeRTOS.h</code> 应先于其他 FreeRTOS API 头文件引用。这些头文件位于内核的 <code>include/</code> 目录。</p>
+<table>
+<thead>
+<tr>
+<th>文件名</th>
+<th align="center">必选</th>
+<th>作用</th>
+<th>关联的内核对象或功能</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FreeRTOS.h</code></td>
+<td align="center">✅</td>
+<td>内核基础头文件，并包含应用配置文件 <code>FreeRTOSConfig.h</code>。</td>
+<td>内核配置与基础定义</td>
+</tr>
+<tr>
+<td><code>task.h</code></td>
+<td align="center">使用任务 API 时</td>
+<td>使用任务管理、任务通知和调度相关 API 时引用。</td>
+<td>任务、任务通知、调度器</td>
+</tr>
+<tr>
+<td><code>queue.h</code></td>
+<td align="center">按需</td>
+<td>使用队列相关 API 时引用。</td>
+<td>队列</td>
+</tr>
+<tr>
+<td><code>semphr.h</code></td>
+<td align="center">按需</td>
+<td>使用信号量或互斥锁相关 API 时引用。</td>
+<td>二进制信号量、计数信号量、互斥锁、递归互斥锁</td>
+</tr>
+<tr>
+<td><code>timers.h</code></td>
+<td align="center">按需</td>
+<td>使用软件定时器相关 API 时引用。</td>
+<td>软件定时器</td>
+</tr>
+<tr>
+<td><code>event_groups.h</code></td>
+<td align="center">按需</td>
+<td>使用事件组相关 API 时引用。</td>
+<td>事件组</td>
+</tr>
+<tr>
+<td><code>message_buffer.h</code></td>
+<td align="center">按需</td>
+<td>使用消息缓冲区相关 API 时引用，本文暂不展开。</td>
+<td>消息缓冲区</td>
+</tr>
+<tr>
+<td><code>stream_buffer.h</code></td>
+<td align="center">按需</td>
+<td>使用流缓冲区相关 API 时引用，本文暂不展开。</td>
+<td>流缓冲区</td>
+</tr>
+</tbody></table>
+<h2 id="3-portable-文件夹"><a href="#3-portable-文件夹" class="headerlink" title="3. portable 文件夹"></a>3. portable 文件夹</h2><p><code>portable/</code> 存放适配不同编译器、处理器架构和内核类型的移植代码。工程应选择与<strong>开发工具链、实际处理器及功能要求</strong>匹配的一套移植文件，不能仅凭“M3&#x2F;M4”字样随意选择。</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/02-portable-layout.png" alt="portable 按开发工具链与处理器类型划分的目录结构"></p>
+<p>常见移植目录包含 <code>port.c</code> 和 <code>portmacro.h</code>，分别提供任务上下文切换、中断相关实现，以及与平台有关的类型、宏等定义。不同端口可能还有其他文件，应以该端口说明和示例工程为准。</p>
+<h2 id="4-MemMang-文件夹"><a href="#4-MemMang-文件夹" class="headerlink" title="4. MemMang 文件夹"></a>4. MemMang 文件夹</h2><p><code>MemMang/</code> 位于 <code>portable/</code> 内，提供 <code>heap_1.c</code> 到 <code>heap_5.c</code> 五种动态内存管理实现。</p>
+<p><strong>通常只选择一个 <code>heap_x.c</code> 加入编译</strong>，因为它们实现同一组 <code>pvPortMalloc()</code>、<code>vPortFree()</code> 接口，不能把五个文件全部加入。若工程完全采用静态分配，则不需要为了创建内核对象引入这些动态堆实现。</p>
+<h2 id="5-配置文件-FreeRTOSConfig-h"><a href="#5-配置文件-FreeRTOSConfig-h" class="headerlink" title="5. 配置文件 FreeRTOSConfig.h"></a>5. 配置文件 FreeRTOSConfig.h</h2><p><code>FreeRTOSConfig.h</code> 是应用针对当前硬件和功能需求提供的配置文件，其所在目录需要加入头文件搜索路径。配置项应与实际使用的 FreeRTOS 版本匹配。</p>
+<h3 id="configCPU-CLOCK-HZ：CPU-时钟频率"><a href="#configCPU-CLOCK-HZ：CPU-时钟频率" class="headerlink" title="configCPU_CLOCK_HZ：CPU 时钟频率"></a>configCPU_CLOCK_HZ：CPU 时钟频率</h3><p>这个宏告诉移植层 CPU 时钟频率，单位为 Hz。该配置使用 <code>SystemCoreClock</code>：</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/references/02-cpu-clock-macro.png" alt="CPU 时钟配置"></p>
+<p><code>SystemCoreClock</code> 是记录当前内核时钟（HCLK）的变量。源码中的初始值 <code>16000000</code> 可能对应复位时的 16 MHz；配置 PLL 后，如果实际 HCLK 为 168 MHz，那么启动调度器前，变量也应更新为 <code>168000000</code>，不能只看源码初始值判断运行频率。</p>
+<p>在默认 SysTick 时钟与 CPU 时钟相同的移植中，这个值用于计算系统节拍。若 SysTick 使用不同频率，应按端口要求配置 <code>configSYSTICK_CLOCK_HZ</code>。CPU 时钟频率与 <code>configTICK_RATE_HZ</code> 指定的节拍频率是两个不同参数。</p>
+<h3 id="configKERNEL-INTERRUPT-PRIORITY：内核中断优先级"><a href="#configKERNEL-INTERRUPT-PRIORITY：内核中断优先级" class="headerlink" title="configKERNEL_INTERRUPT_PRIORITY：内核中断优先级"></a>configKERNEL_INTERRUPT_PRIORITY：内核中断优先级</h3><p>在本文的 Cortex-M 场景中，该配置用于设置 PendSV 和 SysTick 的中断优先级。以下沿用截图中 <strong>4 位有效优先级</strong>的设置；实际位数应以芯片头文件的 <code>__NVIC_PRIO_BITS</code> 为准。</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/references/03-kernel-priority-macro.png" alt="内核中断优先级配置"></p>
+<p>这里的两个数字分别表示：</p>
+<ul>
+<li><code>15</code>：4 位有 16 种取值，编号为 <code>0～15</code>；Cortex-M 中断优先级数字越小，优先级越高，因此 <code>15</code> 是最低可配置等级。</li>
+<li><code>8 - 4</code>：每个优先级字段占 8 位，该芯片只实现高 4 位，需要左移 4 位完成硬件编码。</li>
+</ul>
+<p><code>15 &lt;&lt; 4</code> 的结果为 <code>0xF0</code>。左移只改变编码，逻辑等级仍是 <code>15</code>。调用 CMSIS 的 <code>NVIC_SetPriority()</code> 时传入未移位的逻辑值，因为函数内部已完成移位，不应重复处理。</p>
+<h3 id="configMAX-SYSCALL-INTERRUPT-PRIORITY：API-调用的中断优先级阈值"><a href="#configMAX-SYSCALL-INTERRUPT-PRIORITY：API-调用的中断优先级阈值" class="headerlink" title="configMAX_SYSCALL_INTERRUPT_PRIORITY：API 调用的中断优先级阈值"></a>configMAX_SYSCALL_INTERRUPT_PRIORITY：API 调用的中断优先级阈值</h3><p>这个宏限定<strong>允许调用 FreeRTOS 中断安全 API 的最高中断优先级</strong>，用于保护内核共享数据。它控制的是中断，与 FreeRTOS 的任务优先级是两套机制。</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/references/04-api-priority-macro.png" alt="API 中断优先级阈值配置"></p>
+<p>以上配置得到的硬件编码为 <code>5 &lt;&lt; 4 = 0x50</code>。假设 4 位均用于抢占优先级：</p>
+<table>
+<thead>
+<tr>
+<th>中断优先级编号</th>
+<th>能否调用适用的 <code>...FromISR()</code> API</th>
+<th>内核临界区通过 BASEPRI 屏蔽时</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0～4</code>，优先级较高</td>
+<td>不可以</td>
+<td>仍可响应</td>
+</tr>
+<tr>
+<td><code>5～15</code>，优先级较低</td>
+<td>可以</td>
+<td>暂时被屏蔽，等待解除</td>
+</tr>
+</tbody></table>
+<p><img src="/img/blog/freertos/02-kernel-files-config/03-interrupt-priority-boundary.png" alt="中断优先级分区与 FreeRTOS API 调用阈值"></p>
+<p>例如，任务正在通过 API 修改队列，指针和计数尚未全部更新时，不能让另一个调用队列 API 的中断插进来修改同一份数据。FreeRTOS 会用 <code>BASEPRI</code> 暂时屏蔽能够调用 API 的中断，完成关键操作后再恢复。</p>
+<p><strong><code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 不能设为 <code>0</code></strong>：<code>BASEPRI = 0</code> 表示取消这层中断屏蔽，无法保护上述关键操作；优先级为 <code>0</code> 的中断也无法通过 <code>BASEPRI</code> 屏蔽，因此不能调用 FreeRTOS API。</p>
+<h3 id="configUSE-TIME-SLICING：是否启用时间片"><a href="#configUSE-TIME-SLICING：是否启用时间片" class="headerlink" title="configUSE_TIME_SLICING：是否启用时间片"></a>configUSE_TIME_SLICING：是否启用时间片</h3><p>在抢占式调度（<code>configUSE_PREEMPTION = 1</code>）下：</p>
+<ul>
+<li><code>1</code>：同一最高就绪优先级内的任务可以随系统节拍轮转。</li>
+<li><code>0</code>：不因节拍到来而轮转同级任务，但任务仍可因阻塞、主动让出等原因切换。</li>
+</ul>
+<p>未定义时，内核通常将它默认设为 <code>1</code>，但具体工程模板可能显式选择其他值。它不会让低优先级任务与始终就绪的高优先级任务平分 CPU。</p>
+<h3 id="configTICK-TYPE-WIDTH-IN-BITS：节拍计数类型的位宽"><a href="#configTICK-TYPE-WIDTH-IN-BITS：节拍计数类型的位宽" class="headerlink" title="configTICK_TYPE_WIDTH_IN_BITS：节拍计数类型的位宽"></a>configTICK_TYPE_WIDTH_IN_BITS：节拍计数类型的位宽</h3><p><code>TickType_t</code> 用于存储系统节拍计数。位宽表示用多少个二进制位保存这个整数；例如 1 字节为 8 bit，8 位无符号整数的范围是 <code>0～255</code>，共 256 种取值。</p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/04-unsigned-integer-widths.png" alt="无符号整数类型、位宽与取值范围"></p>
+<p>支持该配置项的版本应使用内核提供的符号常量设置位宽。</p>
+<p>可选常量为 <code>TICK_TYPE_WIDTH_16_BITS</code>、<code>TICK_TYPE_WIDTH_32_BITS</code> 和 <code>TICK_TYPE_WIDTH_64_BITS</code>，实际支持情况还要检查移植层。不要直接把宏值写成字面量 <code>32</code>；旧版本可能使用 <code>configUSE_16_BIT_TICKS</code>，不要混用两套配置。</p>
+<p>位宽选择还需结合端口支持、回绕周期和读写开销决定：</p>
+<table>
+<thead>
+<tr>
+<th>单片机位数</th>
+<th>可优先考虑的 TickType_t 数据类型</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8 位单片机</td>
+<td><code>uint16_t</code></td>
+</tr>
+<tr>
+<td>16 位单片机</td>
+<td><code>uint16_t</code></td>
+</tr>
+<tr>
+<td>32 位单片机</td>
+<td><code>uint32_t</code></td>
+</tr>
+<tr>
+<td>64 位单片机</td>
+<td><code>uint64_t</code>，需确认端口支持</td>
+</tr>
+</tbody></table>
+<p><strong>节拍计数与回绕：</strong></p>
+<p><img src="/img/blog/freertos/02-kernel-files-config/05-tick-counter.png" alt="节拍中断更新计数，xTaskGetTickCount 读取节拍值"></p>
+<p>当节拍频率为 1 kHz 时，一个节拍为 1 ms。<code>xTaskGetTickCount()</code> 返回的是节拍数，不是直接返回毫秒数。</p>
+<p>计数到达该类型的最大值后，下一次递增会回到 <code>0</code>。若位宽为 $N$，节拍频率为 $f_{\mathrm{tick}}$（单位 Hz），完整回绕周期为：</p>
+<p>$$<br>\boxed{T_{\mathrm{wrap}} &#x3D; \frac{2^N}{f_{\mathrm{tick}}}}<br>$$</p>
+<p>其中 $T_{\mathrm{wrap}}$ 的单位为秒。位宽决定可表示的计数范围，节拍频率也会影响回绕时间。</p>
+<table>
+<thead>
+<tr>
+<th>TickType_t 位宽</th>
+<th>无符号取值范围</th>
+<th>1 kHz 节拍下的完整回绕周期</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16 位</td>
+<td><code>0～65535</code></td>
+<td>65.536 秒</td>
+</tr>
+<tr>
+<td>32 位</td>
+<td><code>0～4294967295</code></td>
+<td>约 49.71 天</td>
+</tr>
+</tbody></table>
+<p><img src="/img/blog/freertos/02-kernel-files-config/06-tick-wraparound.png" alt="16 位节拍计数从最大值回到零的示意图"></p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://041101.xyz">Mortal</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://041101.xyz/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/">https://041101.xyz/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://041101.xyz" target="_blank">Mortal</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/">内核的文件结构和配置文件</a></div><div class="post-share"><div class="social-share" data-image="/img/avatar.JPG" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/11/27/blog/FreeRTOS/01%20freertos%E6%80%BB%E5%9B%BE/" title="01 freertos总图"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">01 freertos总图</div></div><div class="info-2"><div class="info-item-1">FreeRTOS 总览FreeRTOS 是面向嵌入式系统的实时操作系统内核。可以先围绕三个问题理解它：哪个任务先运行、什么时候切换任务、内核对象的内存从哪里来。任务之间再通过队列、信号量等机制传递数据、等待事件和保护共享资源。 本文以单核、常见 Cortex-M3&#x2F;M4 非 MPU 移植为背景，先建立总图，再学习具体 API；其他处理器或移植版本的中断实现可能不同。   其中“SVC 优先级最高”应结合具体移植实现理解；“SysTick 用于时间片轮询”也有配置与任务就绪条件。右侧“事件组”重复出现，只需作为同一类机制理解。下文分别说明。  1. 调度器和任务调度器负责什么任务是一个独立的执行单元，通常包含任务函数、任务栈和任务控制块（TCB）。任务栈保存函数调用、局部变量以及切换任务时需要保存的上下文，TCB 则记录任务状态、优先级等信息。 调度算法就是调度器选择下一个运行任务时采用的策略。 单核系统在同一时刻只运行一个任务；图中的多任务效果来自任务之间的切换。  三种调度方式FreeRTOS 可通过 FreeRTOSConfig.h 中的两个宏组合出原笔记中的三种调...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.JPG" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Mortal</div><div class="author-info-description">一名西安交通大学的通信研究生</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">20</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">23</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">5</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/mortalkit1101-ui"><i class="fab fa-github"></i><span>GitHub</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/mortalkit1101-ui" target="_blank" title="GitHub"><i class="fab fa-github" style="color: #24292e;"></i></a><a class="social-icon" href="https://041101.xyz" target="_blank" title="Website"><i class="fas fa-link" style="color: #2f81f7;"></i></a><a class="social-icon" href="mailto:mortalkit1101@gmail.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #4a7dbe;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">组内无法实习，现更改为电力电子硬件学习！</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-c-%E6%96%87%E4%BB%B6"><span class="toc-text">1. .c 文件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-h-%E6%96%87%E4%BB%B6"><span class="toc-text">2. .h 文件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-portable-%E6%96%87%E4%BB%B6%E5%A4%B9"><span class="toc-text">3. portable 文件夹</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-MemMang-%E6%96%87%E4%BB%B6%E5%A4%B9"><span class="toc-text">4. MemMang 文件夹</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6-FreeRTOSConfig-h"><span class="toc-text">5. 配置文件 FreeRTOSConfig.h</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#configCPU-CLOCK-HZ%EF%BC%9ACPU-%E6%97%B6%E9%92%9F%E9%A2%91%E7%8E%87"><span class="toc-text">configCPU_CLOCK_HZ：CPU 时钟频率</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#configKERNEL-INTERRUPT-PRIORITY%EF%BC%9A%E5%86%85%E6%A0%B8%E4%B8%AD%E6%96%AD%E4%BC%98%E5%85%88%E7%BA%A7"><span class="toc-text">configKERNEL_INTERRUPT_PRIORITY：内核中断优先级</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#configMAX-SYSCALL-INTERRUPT-PRIORITY%EF%BC%9AAPI-%E8%B0%83%E7%94%A8%E7%9A%84%E4%B8%AD%E6%96%AD%E4%BC%98%E5%85%88%E7%BA%A7%E9%98%88%E5%80%BC"><span class="toc-text">configMAX_SYSCALL_INTERRUPT_PRIORITY：API 调用的中断优先级阈值</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#configUSE-TIME-SLICING%EF%BC%9A%E6%98%AF%E5%90%A6%E5%90%AF%E7%94%A8%E6%97%B6%E9%97%B4%E7%89%87"><span class="toc-text">configUSE_TIME_SLICING：是否启用时间片</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#configTICK-TYPE-WIDTH-IN-BITS%EF%BC%9A%E8%8A%82%E6%8B%8D%E8%AE%A1%E6%95%B0%E7%B1%BB%E5%9E%8B%E7%9A%84%E4%BD%8D%E5%AE%BD"><span class="toc-text">configTICK_TYPE_WIDTH_IN_BITS：节拍计数类型的位宽</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/27/blog/FreeRTOS/02%20%E5%86%85%E6%A0%B8%E7%9A%84%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84%E5%92%8C%E9%85%8D%E7%BD%AE%E6%96%87%E4%BB%B6/" title="02 内核的文件结构和配置文件">02 内核的文件结构和配置文件</a><time datetime="2026-11-27T03:37:59.000Z" title="发表于 2026-11-27 11:37:59">2026-11-27</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/27/blog/FreeRTOS/01%20freertos%E6%80%BB%E5%9B%BE/" title="01 freertos总图">01 freertos总图</a><time datetime="2026-11-27T01:40:45.000Z" title="发表于 2026-11-27 09:40:45">2026-11-27</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/20/blog/%E5%B5%8C%E5%85%A5%E5%BC%8F/05%20SPI/" title="05 SPI">05 SPI</a><time datetime="2026-11-21T08:12:20.000Z" title="发表于 2026-11-21 16:12:20">2026-11-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/20/blog/%E5%B5%8C%E5%85%A5%E5%BC%8F/04%20I2C/" title="04 I2C">04 I2C</a><time datetime="2026-11-20T11:51:04.000Z" title="发表于 2026-11-20 19:51:04">2026-11-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/14/blog/%E5%B5%8C%E5%85%A5%E5%BC%8F/03%20TIM%E5%AE%9A%E6%97%B6%E4%B8%AD%E6%96%AD/" title="03 TIM定时中断">03 TIM定时中断</a><time datetime="2026-10-14T14:05:21.000Z" title="发表于 2026-10-14 22:05:21">2026-10-14</time></div></div></div></div></div></div></main><footer id="footer" style="background-image: url(/img/home-bg.png);"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Mortal</span><span class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 8.1.2</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.5</a></span></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.5"></script><script src="/js/main.js?v=5.5.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        loader: {
+          load: [
+            // Four font extension packages (optional)
+            //- '[tex]/bbm',
+            //- '[tex]/bboldx',
+            //- '[tex]/dsfont',
+            '[tex]/mhchem'
+          ],
+          paths: {
+            'mathjax-newcm': '[mathjax]/../@mathjax/mathjax-newcm-font',
+
+            //- // Four font extension packages (optional)
+            //- 'mathjax-bbm-extension': '[mathjax]/../@mathjax/mathjax-bbm-font-extension',
+            //- 'mathjax-bboldx-extension': '[mathjax]/../@mathjax/mathjax-bboldx-font-extension',
+            //- 'mathjax-dsfont-extension': '[mathjax]/../@mathjax/mathjax-dsfont-font-extension',
+            'mathjax-mhchem-extension': '[mathjax]/../@mathjax/mathjax-mhchem-font-extension'
+          }
+        },
+        output: {
+          font: 'mathjax-newcm',
+        },
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+          packages: {
+            '[+]': [
+              'mhchem'
+            ]
+          }
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          menuOptions: {
+            settings: {
+              enrich: false  // Turn off Braille and voice narration text automatic generation
+            }
+          },
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@4.1.2/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script></div><script src="/js/empty-home.js"></script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="Search Mortal" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.5"></script></div></div></body></html>

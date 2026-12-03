@@ -67,6 +67,7 @@ include:
   - .nojekyll
 
 published_posts:
+  - blog/FreeRTOS/04 任务创建.md
   - blog/FreeRTOS/03 c指针.md
   - blog/FreeRTOS/02 内核的文件结构和配置文件.md
   - blog/FreeRTOS/01 freertos总图.md
@@ -102,6 +103,7 @@ deploy:
 
 # Fixed article URLs are kept here so Obsidian only shows writing properties.
 blog_permalinks:
+  blog/FreeRTOS/04 任务创建.md: 2026/11/29/blog/FreeRTOS/04 任务创建/
   blog/FreeRTOS/03 c指针.md: 2026/11/27/blog/FreeRTOS/03 c指针/
   blog/FreeRTOS/02 内核的文件结构和配置文件.md: 2026/11/27/blog/FreeRTOS/02 内核的文件结构和配置文件/
   blog/FreeRTOS/01 freertos总图.md: 2026/11/27/blog/FreeRTOS/01 freertos总图/

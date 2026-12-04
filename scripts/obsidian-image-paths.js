@@ -10,7 +10,7 @@ hexo.extend.filter.register('after_post_render', function resolveVaultImages(dat
   if (!enabled || !source) return data;
 
   data.content = data.content.replace(
-    /(<img\b[^>]*?\ssrc=")([^"<>]+)(")/gi,
+    /(<img\b[^>]*?\ssrc=")([^"<>]+)("[^>]*>)/gi,
     (match, prefix, reference, suffix) => {
       // Marked prepends the site root to ../img vault references by default.
       if (/^\/(?:\.\.\/)+img\//i.test(reference)) reference = reference.slice(1);
@@ -27,7 +27,12 @@ hexo.extend.filter.register('after_post_render', function resolveVaultImages(dat
         ? resolved.slice('_posts/blog/'.length)
         : resolved;
       if (!publicPath.startsWith('img/')) return match;
-      return `${prefix}${encodeURI(`/${publicPath}`)}${tail}${suffix}`;
+      const image = `${prefix}${encodeURI(`/${publicPath}`)}${tail}${suffix}`;
+      if (!resolved.startsWith('_posts/blog/img/')) return image;
+
+      // Obsidian Markdown encodes an optional image width at the end of the alt text.
+      return image.replace(/\salt="([^"]*)\|([1-9]\d*)"/,
+        (_attribute, alt, width) => ` alt="${alt}" width="${width}" style="display:inline-block;vertical-align:top"`);
     },
   );
   return data;

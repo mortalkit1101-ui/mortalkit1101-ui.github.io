@@ -67,6 +67,7 @@ include:
   - .nojekyll
 
 published_posts:
+  - blog/FreeRTOS/06 信号量.md
   - blog/FreeRTOS/05 内存优化.md
   - blog/FreeRTOS/04 任务创建.md
   - blog/FreeRTOS/03 c指针.md
@@ -104,6 +105,7 @@ deploy:
 
 # Fixed article URLs are kept here so Obsidian only shows writing properties.
 blog_permalinks:
+  blog/FreeRTOS/06 信号量.md: 2026/12/07/blog/FreeRTOS/06 信号量/
   blog/FreeRTOS/05 内存优化.md: 2026/12/04/blog/FreeRTOS/05 内存优化/
   blog/FreeRTOS/04 任务创建.md: 2026/11/29/blog/FreeRTOS/04 任务创建/
   blog/FreeRTOS/03 c指针.md: 2026/11/27/blog/FreeRTOS/03 c指针/
